@@ -1,0 +1,76 @@
+{
+  "total_pdfs": 13,
+  "total_pages": 307,
+  "total_chunks": 261,
+  "chunk_size": "1 page per chunk (pymupdf4llm page_chunks=True)",
+  "embedding_model": "BAAI/bge-base-en-v1.5 (768 dimensions)",
+  "index_type": "FAISS IndexFlatIP",
+  "pdf_list": [
+    {
+      "name": "19700011457.pdf",
+      "pages": 64,
+      "chunks": 47
+    },
+    {
+      "name": "19700026092.pdf",
+      "pages": 4,
+      "chunks": 3
+    },
+    {
+      "name": "19910016005.pdf",
+      "pages": 32,
+      "chunks": 22
+    },
+    {
+      "name": "19920009224.pdf",
+      "pages": 32,
+      "chunks": 28
+    },
+    {
+      "name": "19930011330.pdf",
+      "pages": 18,
+      "chunks": 13
+    },
+    {
+      "name": "20080008234.pdf",
+      "pages": 10,
+      "chunks": 7
+    },
+    {
+      "name": "20080015800.pdf",
+      "pages": 27,
+      "chunks": 27
+    },
+    {
+      "name": "20100021395.pdf",
+      "pages": 12,
+      "chunks": 12
+    },
+    {
+      "name": "20150003327.pdf",
+      "pages": 16,
+      "chunks": 10
+    },
+    {
+      "name": "20170003947.pdf",
+      "pages": 13,
+      "chunks": 13
+    },
+    {
+      "name": "20170004600.pdf",
+      "pages": 27,
+      "chunks": 27
+    },
+    {
+      "name": "20190025091.pdf",
+      "pages": 25,
+      "chunks": 25
+    },
+    {
+      "name": "IAPG MWG_Lancaster Battery Thermal_Final1.pdf",
+      "pages": 27,
+      "chunks": 27
+    }
+  ],
+  "ingested_at": "2026-06-24T21:42:50Z"
+}

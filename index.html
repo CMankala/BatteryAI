@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>BatteryAI — EV Lifecycle Intelligence</title>
+<style>
+:root{--bg:#0f172a;--bg2:#1e293b;--bg3:#0f172a;--border:#334155;--accent:#38bdf8;--accent2:#0ea5e9;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--green:#86efac;--green-bg:#166534;--yellow:#fde047;--yellow-bg:#713f12;--red:#fca5a5;--red-bg:#7f1d1d;--radius:10px;--font:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+/* Header */
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;color:var(--accent)}
+.logo span{font-size:22px}
+.header-meta{font-size:11px;color:var(--text3);text-align:right;line-height:1.4}
+/* Nav tabs */
+.nav{display:flex;gap:2px;background:var(--bg);padding:8px 12px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{flex-shrink:0;padding:7px 14px;border-radius:6px;border:none;background:transparent;color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.nav-btn.active{background:var(--accent2);color:#fff;font-weight:500}
+.nav-btn:hover:not(.active){background:var(--bg2);color:var(--text)}
+/* Main content */
+.main{flex:1;padding:12px;max-width:900px;width:100%;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card-title{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+/* Chat */
+.chat-box{height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0;margin-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.msg{max-width:85%;padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.6;word-break:break-word}
+.msg.user{background:var(--accent2);color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+.msg.assistant{background:var(--bg3);border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:3px}
+.msg.system{background:var(--yellow-bg);color:var(--yellow);align-self:center;font-size:12px;padding:6px 12px;border-radius:20px}
+.msg-meta{font-size:11px;color:var(--text3);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap}
+.sources-list{margin-top:6px;font-size:11px;color:var(--accent)}
+/* Input row */
+.input-row{display:flex;gap:8px}
+.input-row textarea{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:14px;resize:none;height:48px;font-family:var(--font);line-height:1.4}
+.input-row textarea:focus{outline:none;border-color:var(--accent2)}
+.btn{background:var(--accent2);color:#fff;border:none;border-radius:8px;padding:0 18px;font-size:14px;cursor:pointer;font-weight:500;white-space:nowrap;transition:background .15s;height:48px}
+.btn:hover{background:var(--accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{height:36px;padding:0 14px;font-size:13px}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-red{background:#dc2626}.btn-red:hover{background:#ef4444}
+/* Form inputs */
+input[type=number],input[type=text],select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:8px}
+input:focus,select:focus{outline:none;border-color:var(--accent2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Results */
+.result{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-wrap;min-height:44px}
+/* Badges */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:#1e3a5f;color:#93c5fd}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+/* Metrics grid */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.metric-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.metric-val{font-size:22px;font-weight:700;color:var(--accent);line-height:1}
+.metric-label{font-size:11px;color:var(--text3);margin-top:4px}
+/* RAG stats table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:var(--bg3);padding:8px 10px;text-align:left;color:var(--text2);font-weight:500;border-bottom:1px solid var(--border)}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.tbl tr:last-child td{border-bottom:none}
+/* Pipeline log */
+.log-item{padding:6px 10px;border-left:2px solid var(--border);margin-bottom:4px;font-size:12px;color:var(--text2)}
+.log-item .step{font-weight:600;color:var(--accent);margin-right:6px}
+/* Thinking indicator */
+.thinking{display:flex;gap:4px;align-items:center;padding:10px 14px}
+.thinking span{width:7px;height:7px;background:var(--text3);border-radius:50%;animation:bounce .9s infinite}
+.thinking span:nth-child(2){animation-delay:.15s}
+.thinking span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+/* Session info bar */
+.session-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--text3)}
+/* Scrollbar styling */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* Responsive */
+@media(max-width:480px){
+  .header{padding:10px 12px}
+  .logo{font-size:16px}
+  .main{padding:8px}
+  .grid2{grid-template-columns:1fr}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .msg{max-width:92%}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo"><span>⚡</span> BatteryAI</div>
+  <div class="header-meta">
+    <div>Jetstream2 · gpt-oss-120b</div>
+    <div id="hdr-status" style="color:#86efac">● Online</div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showTab('chat',this)">💬 Chat</button>
+  <button class="nav-btn" onclick="showTab('calc',this)">🔋 Calculator</button>
+  <button class="nav-btn" onclick="showTab('rag',this)">📚 Documents</button>
+  <button class="nav-btn" onclick="showTab('metrics',this)">📊 Metrics</button>
+  <button class="nav-btn" onclick="showTab('inventory',this)">🗄️ Inventory</button>
+  <button class="nav-btn" onclick="showTab('about',this)">ℹ️ About</button>
+</div>
+
+<div class="main">
+
+<!-- ── CHAT TAB ─────────────────────────────────────────────────────────── -->
+<div id="tab-chat" class="tab active">
+  <div class="session-bar">
+    <span>Session: <span id="session-display" style="color:var(--accent);font-family:monospace">—</span></span>
+    <span>Turns: <span id="turn-count">0</span></span>
+    <button class="btn btn-ghost btn-sm" onclick="clearHistory()">Clear History</button>
+  </div>
+  <div class="card">
+    <div class="card-title">💬 AI Assistant
+      <span id="route-badge" class="badge badge-blue" style="margin-left:auto"></span>
+    </div>
+    <div class="chat-box" id="chat-box">
+      <div class="msg system">Ask anything — battery calculations, EV research, or general questions</div>
+    </div>
+    <div class="input-row">
+      <textarea id="q-input" placeholder="e.g. What is the SoH for 80Ah, 950 cycles, 28mΩ?  OR  What is the capital of France?" onkeydown="handleKey(event)"></textarea>
+      <button class="btn" id="send-btn" onclick="sendQuery()">Send</button>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--text3)">
+      Try: battery questions · EV research · general knowledge · follow-up questions
+    </div>
+  </div>
+</div>
+
+<!-- ── CALCULATOR TAB ───────────────────────────────────────────────────── -->
+<div id="tab-calc" class="tab">
+  <div class="card">
+    <div class="card-title">🔋 Battery SoH Calculator</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Deterministic calculation — no LLM, instant result using electrochemical aging model.</p>
+    <div class="grid2">
+      <div>
+        <label style="font-size:12px;color:var(--text2)">Nominal Capacity (Ah)</label>
+        <input type="number" id="c-cap" value="80" step="0.1">
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--text2)">Internal Resistance (mΩ)</label>
+        <input type="number" id="c-res" value="28" step="0.1">
+      </div>
+    </div>
+    <label style="font-size:12px;color:var(--text2)">Total Charge Cycles</label>
+    <input type="number" id="c-cyc" value="950" step="1">
+    <button class="btn" onclick="calcSoH()">Calculate SoH</button>
+    <div class="result" id="calc-result" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ── DOCUMENTS TAB ────────────────────────────────────────────────────── -->
+<div id="tab-rag" class="tab">
+  <div class="card">
+    <div class="card-title">📚 Document Knowledge Base</div>
+    <div class="metrics-grid" id="rag-metrics-grid">
+      <div class="metric-card"><div class="metric-val" id="rm-pdfs">—</div><div class="metric-label">PDFs Loaded</div></div>
+      <div class="metric-card"><div class="metric-val" id="rm-pages">—</div><div class="metric-label">Total Pages</div></div>
+      <div class="metric-card"><div class="metric-val" id="rm-chunks">—</div><div class="metric-label">Chunks Indexed</div></div>
+      <div class="metric-card"><div class="metric-val" id="rm-topk">5</div><div class="metric-label">Top-K Retrieved</div></div>
+    </div>
+    <table class="tbl" style="margin-bottom:10px">
+      <tr><th>Parameter</th><th>Value</th></tr>
+      <tr><td>Chunk Strategy</td><td>1 page per chunk (pymupdf4llm)</td></tr>
+      <tr><td>Embedding Model</td><td>BAAI/bge-base-en-v1.5 (768-dim)</td></tr>
+      <tr><td>Vector Index</td><td>FAISS IndexFlatIP (cosine similarity)</td></tr>
+      <tr><td>Top-K Retrieval</td><td>5 most relevant chunks per query</td></tr>
+      <tr><td>Citation</td><td>PDF filename + page number per chunk</td></tr>
+    </table>
+    <div class="card-title">📄 PDF Documents</div>
+    <div id="pdf-list" style="font-size:13px;color:var(--text2)">Loading...</div>
+  </div>
+</div>
+
+<!-- ── METRICS TAB ──────────────────────────────────────────────────────── -->
+<div id="tab-metrics" class="tab">
+  <div class="card">
+    <div class="card-title">📊 LLM Performance Metrics</div>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-val" id="m-calls">0</div><div class="metric-label">Total LLM Calls</div></div>
+      <div class="metric-card"><div class="metric-val" id="m-ttft">—</div><div class="metric-label">Avg TTFT (s)</div></div>
+      <div class="metric-card"><div class="metric-val" id="m-tokens">0</div><div class="metric-label">Total Tokens</div></div>
+      <div class="metric-card"><div class="metric-val" id="m-models">2</div><div class="metric-label">Models Active</div></div>
+    </div>
+    <table class="tbl" style="margin-bottom:12px">
+      <tr><th>Model</th><th>Role</th><th>Provider</th><th>Params</th></tr>
+      <tr><td>llama-4-scout</td><td>Router</td><td>Jetstream2</td><td>~17B (Scout)</td></tr>
+      <tr><td>gpt-oss-120b</td><td>Synthesis</td><td>Jetstream2</td><td>120B</td></tr>
+      <tr><td>bge-base-en-v1.5</td><td>Embeddings</td><td>Local</td><td>109M</td></tr>
+    </table>
+    <div class="card-title" style="margin-top:4px">Recent Calls</div>
+    <div id="metrics-log" style="font-size:12px;color:var(--text2)">Click Refresh to load.</div>
+    <button class="btn btn-ghost btn-sm" onclick="loadMetrics()" style="margin-top:10px">Refresh Metrics</button>
+  </div>
+</div>
+
+<!-- ── INVENTORY TAB ─────────────────────────────────────────────────────── -->
+<div id="tab-inventory" class="tab">
+  <div class="card">
+    <div class="card-title">🗄️ Parts Inventory</div>
+    <input type="text" id="part-id" placeholder="Part ID — e.g. BMS-CELL-2022 or BMS-PUMP-A12">
+    <button class="btn" onclick="lookupPart()">Look Up</button>
+    <div class="result" id="inv-result" style="display:none"></div>
+    <p style="font-size:12px;color:var(--text3);margin-top:8px">Try: BMS-CELL-2022 · BMS-PUMP-A12</p>
+  </div>
+</div>
+
+<!-- ── ABOUT TAB ─────────────────────────────────────────────────────────── -->
+<div id="tab-about" class="tab">
+  <div class="card">
+    <div class="card-title">⚡ BatteryAI — System Overview</div>
+    <p style="font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:12px">
+      BatteryAI is an EV Battery Lifecycle Intelligence System deployed on Jetstream2.
+      It combines RAG over 13 NASA/IAPG research papers with two Jetstream LLMs and
+      a deterministic MCP calculation engine.
+    </p>
+    <table class="tbl" style="margin-bottom:12px">
+      <tr><th>Component</th><th>Technology</th></tr>
+      <tr><td>LLM Router</td><td>llama-4-scout (Jetstream2)</td></tr>
+      <tr><td>LLM Synthesis</td><td>gpt-oss-120b 120B (Jetstream2)</td></tr>
+      <tr><td>Embeddings</td><td>BAAI/bge-base-en-v1.5 (local)</td></tr>
+      <tr><td>Vector DB</td><td>FAISS IndexFlatIP</td></tr>
+      <tr><td>PDF Parser</td><td>pymupdf4llm (page chunks)</td></tr>
+      <tr><td>MCP Tools</td><td>Battery math + thermal (stdio JSON-RPC)</td></tr>
+      <tr><td>Guardrails</td><td>Regex content filter</td></tr>
+      <tr><td>Conversation</td><td>Session-based history (6 turns context)</td></tr>
+      <tr><td>Web Server</td><td>Flask 0.0.0.0:5000</td></tr>
+      <tr><td>Deployment</td><td>Jetstream2 VM (Ubuntu)</td></tr>
+    </table>
+    <div class="card-title">Pipeline Flow</div>
+    <div style="font-size:12px;color:var(--text2);background:var(--bg3);padding:12px;border-radius:8px;font-family:monospace;line-height:1.8;border:1px solid var(--border)">
+User Query + Session History<br>
+&nbsp;&nbsp;&nbsp;↓ Guardrail check<br>
+&nbsp;&nbsp;&nbsp;↓ llama-4-scout → Route: MCP_TOOL | RAG_SEARCH | GENERAL<br>
+&nbsp;&nbsp;&nbsp;├── MCP_TOOL → mcp_server.py (battery math) → gpt-oss-120b<br>
+&nbsp;&nbsp;&nbsp;├── RAG_SEARCH → FAISS top-5 chunks → gpt-oss-120b + citations<br>
+&nbsp;&nbsp;&nbsp;└── GENERAL → gpt-oss-120b (model knowledge)<br>
+&nbsp;&nbsp;&nbsp;↓ Answer + Sources + Metrics → UI<br>
+&nbsp;&nbsp;&nbsp;↓ Saved to conversation history
+    </div>
+    <div id="health-display" style="margin-top:12px;font-size:12px;color:var(--text2)"></div>
+    <button class="btn btn-ghost btn-sm" onclick="loadHealth()" style="margin-top:10px">Refresh Status</button>
+  </div>
+</div>
+
+</div><!-- .main -->
+
+<script>
+// ── Session management ─────────────────────────────────────────────────────
+let SESSION_ID = localStorage.getItem('batteryai_session') || generateId();
+localStorage.setItem('batteryai_session', SESSION_ID);
+document.getElementById('session-display').textContent = SESSION_ID.slice(0,8);
+
+function generateId(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36); }
+
+// ── Tab navigation ─────────────────────────────────────────────────────────
+function showTab(name, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='rag') loadRagStats();
+  if(name==='metrics') loadMetrics();
+  if(name==='about') loadHealth();
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendQuery();} }
+
+function appendMsg(role, content, meta=null){
+  const box = document.getElementById('chat-box');
+  const div = document.createElement('div');
+  div.className = 'msg '+role;
+  div.textContent = content;
+  if(meta){
+    const m = document.createElement('div');
+    m.className='msg-meta';
+    m.innerHTML = meta;
+    div.appendChild(m);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function appendThinking(){
+  const box = document.getElementById('chat-box');
+  const div = document.createElement('div');
+  div.className='msg assistant thinking';
+  div.id='thinking-msg';
+  div.innerHTML='<span></span><span></span><span></span>';
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendQuery(){
+  const input = document.getElementById('q-input');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value='';
+  input.style.height='48px';
+  document.getElementById('send-btn').disabled=true;
+
+  appendMsg('user', q);
+  appendThinking();
+
+  try{
+    const r = await fetch('/api/query',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Session-Id':SESSION_ID},
+      body: JSON.stringify({query:q, session_id:SESSION_ID})
+    });
+    const d = await r.json();
+    document.getElementById('thinking-msg')?.remove();
+
+    const routeColors = {MCP_TOOL:'badge-yellow',RAG_SEARCH:'badge-blue',GENERAL:'badge-green',BLOCKED:'badge-red'};
+    const badge = document.getElementById('route-badge');
+    badge.textContent = d.route || '';
+    badge.className = 'badge '+(routeColors[d.route]||'badge-blue');
+
+    let meta = `<span>${d.provider||'—'}</span>`;
+    if(d.pipeline_time_s) meta += `<span>${d.pipeline_time_s}s</span>`;
+    if(d.metrics?.ttft_s) meta += `<span>TTFT: ${d.metrics.ttft_s}s</span>`;
+    if(d.conversation_turn) meta += `<span>Turn ${d.conversation_turn}</span>`;
+
+    const msgDiv = appendMsg('assistant', d.answer || d.error, meta);
+    if(d.sources && d.sources.length){
+      const src = document.createElement('div');
+      src.className='sources-list';
+      src.textContent='📄 Sources: '+d.sources.join(' · ');
+      msgDiv.appendChild(src);
+    }
+    document.getElementById('turn-count').textContent = d.conversation_turn||0;
+  } catch(e){
+    document.getElementById('thinking-msg')?.remove();
+    appendMsg('assistant','Error: '+e);
+  }
+  document.getElementById('send-btn').disabled=false;
+  input.focus();
+}
+
+async function clearHistory(){
+  await fetch('/api/conversation/'+SESSION_ID, {method:'DELETE'});
+  SESSION_ID = generateId();
+  localStorage.setItem('batteryai_session', SESSION_ID);
+  document.getElementById('session-display').textContent = SESSION_ID.slice(0,8);
+  document.getElementById('turn-count').textContent='0';
+  document.getElementById('chat-box').innerHTML='<div class="msg system">Conversation cleared — new session started</div>';
+}
+
+// ── Calculator ─────────────────────────────────────────────────────────────
+async function calcSoH(){
+  const body={
+    nominal_capacity_ah:+document.getElementById('c-cap').value,
+    current_internal_resistance_mohm:+document.getElementById('c-res').value,
+    total_charge_cycles:+document.getElementById('c-cyc').value
+  };
+  const el = document.getElementById('calc-result');
+  el.style.display='block'; el.textContent='Calculating...';
+  try{
+    const r = await fetch('/api/quick-calc',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d = await r.json();
+    const soh = d.calculated_soh_pct;
+    const color = soh>=80?'#86efac':soh>=75?'#fde047':'#fca5a5';
+    el.innerHTML = `<span style="font-size:28px;font-weight:700;color:${color}">${soh}%</span>  State of Health\n\nDecision: <strong>${d.lifecycle_decision}</strong>\n\nFormula: capacity_fade = (cycles × 0.0002) + (resistance × 0.005)\nSoH = (1 − capacity_fade) × 100`;
+  }catch(e){ el.textContent='Error: '+e; }
+}
+
+// ── RAG stats ──────────────────────────────────────────────────────────────
+async function loadRagStats(){
+  try{
+    const r = await fetch('/api/rag-stats');
+    const d = await r.json();
+    document.getElementById('rm-pdfs').textContent   = d.total_pdfs||0;
+    document.getElementById('rm-pages').textContent  = d.total_pages||0;
+    document.getElementById('rm-chunks').textContent = d.total_chunks||0;
+    const listEl = document.getElementById('pdf-list');
+    if(d.pdfs && d.pdfs.length){
+      listEl.innerHTML = '<table class="tbl"><tr><th>#</th><th>PDF File</th><th>Pages</th><th>Chunks</th></tr>'
+        + d.pdfs.map((p,i)=>`<tr><td>${i+1}</td><td style="font-family:monospace;font-size:11px">${p.name}</td><td>${p.pages}</td><td>${p.chunks}</td></tr>`).join('')
+        + '</table>';
+    } else { listEl.textContent='No documents indexed yet. Run test_chunk.py on the VM.'; }
+  }catch(e){ document.getElementById('pdf-list').textContent='Error loading: '+e; }
+}
+
+// ── Metrics ────────────────────────────────────────────────────────────────
+async function loadMetrics(){
+  try{
+    const r = await fetch('/api/metrics');
+    const d = await r.json();
+    document.getElementById('m-calls').textContent  = d.total_calls;
+    document.getElementById('m-ttft').textContent   = d.avg_ttft_s||'—';
+    document.getElementById('m-tokens').textContent = d.total_tokens;
+    const log = document.getElementById('metrics-log');
+    if(d.recent && d.recent.length){
+      log.innerHTML = '<table class="tbl"><tr><th>Time</th><th>Stage</th><th>Model</th><th>TTFT</th><th>Tokens</th></tr>'
+        + d.recent.slice().reverse().map(m=>`<tr>
+            <td>${m.timestamp?.slice(11,19)||'—'}</td>
+            <td>${m.stage}</td>
+            <td style="font-family:monospace">${m.model}</td>
+            <td>${m.ttft_s}s</td>
+            <td>${m.total_tokens}</td>
+          </tr>`).join('')+'</table>';
+    } else { log.textContent='No calls yet.'; }
+  }catch(e){ document.getElementById('metrics-log').textContent='Error: '+e; }
+}
+
+// ── Inventory ──────────────────────────────────────────────────────────────
+async function lookupPart(){
+  const pid = document.getElementById('part-id').value.trim();
+  if(!pid) return;
+  const el = document.getElementById('inv-result');
+  el.style.display='block'; el.textContent='Looking up...';
+  try{
+    const r = await fetch('/api/inventory?part_id='+encodeURIComponent(pid));
+    const d = await r.json();
+    el.textContent = JSON.stringify(d, null, 2);
+  }catch(e){ el.textContent='Error: '+e; }
+}
+
+// ── Health ─────────────────────────────────────────────────────────────────
+async function loadHealth(){
+  try{
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    document.getElementById('health-display').innerHTML =
+      '<table class="tbl">'+
+      Object.entries(d).map(([k,v])=>`<tr><td>${k}</td><td>${JSON.stringify(v)}</td></tr>`).join('')+
+      '</table>';
+    document.getElementById('hdr-status').textContent = d.status==='ok'?'● Online':'● Error';
+    document.getElementById('hdr-status').style.color = d.status==='ok'?'#86efac':'#fca5a5';
+  }catch(e){}
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+loadHealth();
+</script>
+</body>
+</html>
